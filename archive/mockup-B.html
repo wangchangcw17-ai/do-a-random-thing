@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=390px"/>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500&family=Special+Elite&family=Caveat:wght@400;500&display=swap');
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  width: 390px;
+  height: 844px;
+  overflow: hidden;
+  background: #DDD4C0;
+  font-family: 'Noto Serif SC', serif;
+  color: #5C4A3A;
+  position: relative;
+}
+
+/* 背景噪点（软木板/桌面质感） */
+body::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.wrap { position: relative; z-index: 1; padding: 52px 28px 0; }
+
+/* 日期 */
+.weekday {
+  font-family: 'Special Elite', cursive;
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: #8A7A6A;
+  margin-bottom: 6px;
+}
+.datenum {
+  font-size: 26px;
+  font-weight: 300;
+  color: #5C4A3A;
+  margin-bottom: 20px;
+}
+
+/* 模式Tab（更小更克制） */
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+.tab {
+  flex: 1;
+  text-align: center;
+  padding: 7px 4px;
+  font-size: 10px;
+  color: #8A7A6A;
+  letter-spacing: 0.3px;
+}
+.tab .icon { display: block; font-size: 13px; margin-bottom: 2px; }
+.tab.active { color: #5C4A3A; border-bottom: 1px solid #5C4A3A; }
+
+/* ===== 纸片卡片 ===== */
+.paper-wrap {
+  position: relative;
+  margin: 0 auto 24px;
+  width: 340px;
+}
+
+/* 纸片本体：淡黄，轻微旋转，阴影 */
+.paper {
+  background: #F5EDD5;
+  width: 340px;
+  padding: 36px 32px 40px;
+  transform: rotate(-1.5deg);
+  box-shadow:
+    2px 4px 12px rgba(80,60,40,0.12),
+    1px 2px 4px rgba(80,60,40,0.08);
+  position: relative;
+  /* 纸张噪点 */
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #F5EDD5 0%, #F0E8CC 100%);
+}
+
+/* 撕纸效果：顶部锯齿用SVG clip-path */
+.paper::before {
+  content: '';
+  position: absolute;
+  top: -10px; left: -2px; right: -2px;
+  height: 14px;
+  background: #F5EDD5;
+  clip-path: polygon(
+    0% 100%, 2% 20%, 4% 80%, 6% 10%, 8% 70%, 10% 20%,
+    12% 90%, 14% 30%, 16% 80%, 18% 10%, 20% 60%, 22% 20%,
+    24% 85%, 26% 25%, 28% 75%, 30% 15%, 32% 65%, 34% 30%,
+    36% 80%, 38% 20%, 40% 70%, 42% 10%, 44% 60%, 46% 25%,
+    48% 80%, 50% 20%, 52% 75%, 54% 15%, 56% 65%, 58% 30%,
+    60% 85%, 62% 25%, 64% 80%, 66% 20%, 68% 70%, 70% 10%,
+    72% 60%, 74% 25%, 76% 80%, 78% 15%, 80% 65%, 82% 30%,
+    84% 85%, 86% 20%, 88% 75%, 90% 10%, 92% 60%, 94% 25%,
+    96% 80%, 98% 20%, 100% 50%, 100% 100%
+  );
+}
+
+.mode-label {
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  color: #9A8878;
+  margin-bottom: 24px;
+  font-family: 'Special Elite', cursive;
+}
+.task-text {
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 2;
+  color: #4A3828;
+  letter-spacing: 1.5px;
+}
+
+/* 纸片下方的按钮 */
+.btn-row {
+  display: flex;
+  gap: 12px;
+  margin: 0 4px 20px;
+  transform: rotate(0.3deg); /* 轻微歪一点，和纸片呼应 */
+}
+.btn {
+  flex: 1;
+  text-align: center;
+  padding: 13px 8px;
+  font-family: 'Noto Serif SC', serif;
+  font-size: 13px;
+  color: #5C4A3A;
+  position: relative;
+  letter-spacing: 1px;
+}
+.btn svg.border {
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  overflow: visible;
+}
+.btn .btn-stroke { stroke: #B0A090; stroke-width: 1.2; fill: none; }
+.btn span { position: relative; z-index: 1; }
+
+/* 底部导航 */
+.nav {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  display: flex;
+  border-top: 1px solid #C8BAA8;
+  background: rgba(210,200,185,0.92);
+  padding: 14px 0 24px;
+}
+.nav-item {
+  flex: 1;
+  text-align: center;
+  font-size: 13px;
+  color: #8A7A6A;
+  letter-spacing: 1px;
+}
+.nav-item.active {
+  color: #5C4A3A;
+  border-top: 1.5px solid #5C4A3A;
+  margin-top: -1px;
+  padding-top: 1px;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="weekday">MONDAY</div>
+  <div class="datenum">4月27日</div>
+
+  <!-- 模式Tab（小而克制） -->
+  <div class="tabs">
+    <div class="tab active"><span class="icon">🎲</span>乱码时刻</div>
+    <div class="tab"><span class="icon">🌿</span>诗意栖居</div>
+    <div class="tab"><span class="icon">🪨</span>今天就这个了</div>
+  </div>
+
+  <!-- 纸片 -->
+  <div class="paper-wrap">
+    <div class="paper">
+      <div class="mode-label">LUANMA SHIKE</div>
+      <div class="task-text">黄昏，郑重地，<br/>触碰陌生的石头</div>
+    </div>
+  </div>
+
+  <!-- 纸片下方按钮 -->
+  <div class="btn-row">
+    <div class="btn">
+      <svg class="border" preserveAspectRatio="none" viewBox="0 0 150 44">
+        <path class="btn-stroke" d="M2,3 C40,2 90,3 130,2.5 C140,2.2 148,3 149,3.5
+                                    L149,41 C120,42 70,41.5 30,42 L1.5,41 Z"/>
+      </svg>
+      <span>换一个</span>
+    </div>
+    <div class="btn">
+      <svg class="border" preserveAspectRatio="none" viewBox="0 0 150 44">
+        <path class="btn-stroke" d="M1.5,3.5 C30,2.5 80,3.2 120,2.8 C135,2.5 148,3 149,3.5
+                                    L148.5,41.5 C120,42.2 70,41.8 20,42.2 L1,41 Z"/>
+      </svg>
+      <span>完成了 ✓</span>
+    </div>
+  </div>
+</div>
+
+<!-- 底部导航 -->
+<div class="nav">
+  <div class="nav-item active">今天</div>
+  <div class="nav-item">日历</div>
+</div>
+</body>
+</html>

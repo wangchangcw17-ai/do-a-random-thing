@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Do a Random Thing</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600&family=Special+Elite&family=Courier+Prime:ital,wght@0,400;1,400&display=swap" rel="stylesheet" />
+  <style>
+    /* ========== 基础 ========== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #FAF6F0;
+      --text:      #4A3F35;
+      --text-light:#B8A898;
+      --blue:      #8AAEC8;
+      --green:     #90B888;
+      --yellow:    #D4A830;
+      --border:    #DDD3C0;
+    }
+
+    body {
+      background-color: var(--bg);
+      /* 纹理背景由JS注入 */
+      background-repeat: repeat;
+      font-family: 'Noto Serif SC', serif;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 390px;
+      min-height: 100vh;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 背景暖色叠层 */
+    #app::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: rgba(250, 246, 240, 0.50);
+      z-index: 0; pointer-events: none;
+    }
+
+    /* ========== 页面切换 ========== */
+    .page {
+      position: absolute; width: 100%; min-height: 100vh;
+      padding-bottom: 80px;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      z-index: 1;
+    }
+    .page.hidden { display: none; opacity: 0; pointer-events: none; transform: translateY(8px); }
+
+    /* ========== 欢迎页 ========== */
+    #welcome-page {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; padding: 60px 40px;
+      min-height: 100vh;
+    }
+    .welcome-day {
+      font-family: 'Special Elite', cursive;
+      font-size: 12px; letter-spacing: 4px;
+      color: var(--text-light); margin-bottom: 36px;
+    }
+    .welcome-title {
+      font-size: 20px; font-weight: 300; line-height: 2;
+      color: var(--text); margin-bottom: 14px;
+    }
+    .welcome-sub {
+      font-size: 12px; color: var(--text-light);
+      line-height: 2.2; margin-bottom: 56px;
+    }
+    .welcome-btn {
+      background: none; border: 1px solid var(--border);
+      color: var(--text); font-family: 'Noto Serif SC', serif;
+      font-size: 14px; padding: 11px 34px; cursor: pointer;
+      letter-spacing: 2px; transition: all 0.3s ease;
+    }
+    .welcome-btn:hover { background: rgba(196,180,144,0.2); }
+
+    /* ========== 主页头部 ========== */
+    .page-header { padding: 50px 28px 12px; position: relative; z-index: 5; }
+    .date-label {
+      font-family: 'Special Elite', cursive;
+      font-size: 10px; letter-spacing: 5px;
+      color: var(--text-light); margin-bottom: 5px;
+    }
+    .date-main { font-size: 22px; font-weight: 300; letter-spacing: 1px; }
+
+    /* ========== 模式 Tab ========== */
+    .mode-tabs {
+      display: flex; gap: 6px;
+      padding: 0 22px; margin: 12px 0 18px;
+      position: relative; z-index: 5;
+    }
+    .mode-tab {
+      flex: 1; text-align: center; padding: 8px 3px 7px;
+      font-size: 10px; font-family: 'Noto Serif SC', serif;
+      cursor: pointer; border: none; outline: none;
+      background-repeat: repeat; background-size: 65px;
+      transition: box-shadow 0.2s;
+    }
+    .mode-tab .tab-icon { display: block; font-size: 13px; margin-bottom: 2px; }
+    .tab-luanma {
+      background-color: var(--blue); color: #0A1828;
+      transform: rotate(-1.5deg);
+      clip-path: polygon(1% 4%,4% 0%,96% 1%,100% 4%,99% 96%,96% 100%,3% 98%,0% 95%);
+    }
+    .tab-poetry {
+      background-color: var(--green); color: #0A1E0A;
+      transform: rotate(1.3deg);
+      clip-path: polygon(0% 2%,3% 0%,98% 2%,100% 0%,99% 97%,96% 100%,2% 99%,0% 96%);
+    }
+    .tab-rock {
+      background-color: var(--yellow); color: #1E0E00;
+      transform: rotate(-0.6deg);
+      clip-path: polygon(2% 0%,97% 1%,100% 3%,99% 97%,97% 100%,1% 99%,0% 96%,1% 3%);
+    }
+    .mode-tab.active { box-shadow: 2px 3px 10px rgba(0,0,0,0.22); z-index: 3; }
+    .tab-luanma.active { background-color: #6A8EAA; }
+    .tab-poetry.active { background-color: #6A9862; }
+    .tab-rock.active   { background-color: #B08010; }
+
+    /* ========== 任务区域容器 ========== */
+    .task-area {
+      position: relative; z-index: 5;
+      min-height: 230px;
+      padding: 0 20px 10px;
+      margin-bottom: 8px;
+    }
+
+    /* ====== 🎲 乱码时刻:词组纸片 ====== */
+    .luanma-stage {
+      display: flex; flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 16px 10px;
+      padding: 16px 0 8px;
+    }
+    /* tape-wrap 整体旋转,胶带+纸片一起转,保证胶带贴在纸片顶边 */
+    .tape-wrap {
+      display: inline-flex; flex-direction: column; align-items: center;
+    }
+    .tape-wrap-0 { transform: rotate(-8deg);  margin-top: 10px; }
+    .tape-wrap-1 { transform: rotate(9deg);   margin-top: 28px; }
+    .tape-wrap-2 { transform: rotate(-5deg);  margin-top: 4px;  }
+    .tape-wrap-3 { transform: rotate(7deg);   margin-top: 22px; }
+    .tape-wrap-4 { transform: rotate(-10deg); margin-top: 14px; }
+    .tape {
+      height: 12px; margin-bottom: -6px;
+      position: relative; z-index: 20;
+      background: rgba(215,195,125,0.60);
+      border-top: 1px solid rgba(190,165,85,0.45);
+      border-bottom: 1px solid rgba(190,165,85,0.45);
+    }
+    .tape-pos-0 { width: 28px; }
+    .tape-pos-1 { width: 34px; }
+    .tape-pos-2 { width: 30px; }
+    .tape-pos-3 { width: 26px; }
+    .tape-pos-4 { width: 32px; }
+    .word-chip {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 7px 15px;
+      box-shadow: 3px 4px 10px rgba(0,0,0,0.18);
+      background-repeat: repeat; background-size: 50px;
+      line-height: 1.3; position: relative;
+    }
+    /* chip自身不再旋转,由wrap统一旋转 */
+    .chip-pos-0, .chip-pos-1, .chip-pos-2, .chip-pos-3, .chip-pos-4 { }
+
+    /* 词组颜色方案(循环使用) */
+    /* ========== 🎲 拼贴纸片:随机纸色(扩充调色板) ========== */
+    .chip-color-0 { background-color: #E8D5BC; font-family: 'Noto Serif SC', serif; font-size: 17px; font-weight: 400; color: #2A0E00; clip-path: polygon(0% 5%,2% 0%,98% 1%,100% 5%,99% 95%,97% 100%,3% 98%,0% 94%); }
+    .chip-color-1 { background-color: #D0E0C8; font-family: 'Special Elite', cursive; font-size: 14px; color: #102010; clip-path: polygon(1% 3%,4% 0%,96% 2%,100% 0%,99% 97%,96% 100%,2% 99%,0% 95%); }
+    .chip-color-2 { background-color: #F5E9A0; font-family: 'Noto Serif SC', serif; font-size: 18px; font-weight: 600; color: #201800; clip-path: polygon(2% 0%,98% 2%,100% 4%,98% 96%,95% 100%,2% 99%,0% 96%,1% 3%); }
+    .chip-color-3 { background-color: #D8C8E4; font-family: 'Courier Prime', monospace; font-size: 14px; font-style: italic; color: #180E28; clip-path: polygon(0% 4%,3% 0%,97% 1%,100% 5%,99% 96%,96% 100%,3% 98%,0% 94%); }
+    .chip-color-4 { background-color: #B8D4E0; font-family: 'Noto Serif SC', serif; font-size: 16px; font-weight: 300; color: #061828; letter-spacing: 2px; clip-path: polygon(1% 3%,3% 0%,97% 1%,100% 4%,99% 97%,96% 100%,1% 99%,0% 95%); }
+    .chip-color-5 { background-color: #F0D8C4; font-family: 'Noto Serif SC', serif; font-size: 15px; font-weight: 400; color: #2A1808; clip-path: polygon(1% 2%,3% 0%,97% 1%,100% 3%,98% 97%,96% 100%,2% 98%,0% 95%); }
+    .chip-color-6 { background-color: #E8E0C8; font-family: 'Courier Prime', monospace; font-size: 13px; color: #2A2010; clip-path: polygon(0% 3%,2% 0%,98% 2%,100% 4%,99% 98%,97% 100%,1% 97%,0% 93%); }
+    .chip-color-7 { background-color: #C8D8C0; font-family: 'Noto Serif SC', serif; font-size: 16px; font-weight: 300; color: #0E1E08; clip-path: polygon(2% 1%,4% 0%,96% 2%,100% 3%,98% 96%,95% 100%,3% 99%,0% 96%); }
+    .chip-color-8 { background-color: #F0E0C8; font-family: 'Special Elite', cursive; font-size: 15px; color: #201808; clip-path: polygon(1% 4%,3% 0%,97% 1%,100% 5%,99% 95%,96% 100%,2% 97%,0% 92%); }
+    .chip-color-9 { background-color: #D0D8E8; font-family: 'Noto Serif SC', serif; font-size: 14px; color: #0A1428; clip-path: polygon(0% 2%,2% 0%,98% 1%,100% 3%,98% 98%,97% 100%,1% 99%,0% 96%); }
+
+    /* 完成后划线 */
+    .word-chip.done { opacity: 0.5; text-decoration: line-through; }
+
+    /* ====== 🌿 诗意栖居:纸条 ====== */
+    .poetry-stage {
+      display: flex; flex-direction: column;
+      gap: 0; padding: 10px 0;
+    }
+    .poetry-strip {
+      position: relative;
+      padding: 14px 20px;
+      background-color: var(--paper, #F0EAD2);
+      background-repeat: repeat; background-size: 55px;
+      box-shadow: 2px 3px 8px rgba(0,0,0,0.12);
+      font-family: 'Special Elite', cursive;
+      font-size: 15px; color: #2A2018;
+      line-height: 1.8; letter-spacing: 1px;
+      margin-bottom: 14px;
+    }
+    /* 撕纸顶边 */
+    .poetry-strip::before {
+      content: '';
+      position: absolute; top: -8px; left: -2px; right: -2px;
+      height: 10px;
+      background: var(--paper, #F0EAD2);
+      clip-path: polygon(0%100%,1%30%,2%80%,3%20%,4%70%,5%15%,6%65%,7%25%,8%75%,9%10%,10%60%,11%20%,12%80%,13%30%,14%70%,15%10%,16%65%,17%25%,18%80%,19%20%,20%70%,21%15%,22%60%,23%30%,24%75%,25%10%,26%65%,27%25%,28%80%,29%20%,30%70%,31%15%,32%60%,33%30%,34%75%,35%10%,36%65%,37%25%,38%80%,39%15%,40%70%,41%20%,42%65%,43%30%,44%80%,45%10%,46%60%,47%25%,48%75%,49%15%,50%65%,51%20%,52%75%,53%10%,54%60%,55%25%,56%80%,57%15%,58%65%,59%30%,60%75%,61%10%,62%60%,63%25%,64%80%,65%20%,66%65%,67%30%,68%75%,69%10%,70%60%,71%25%,72%80%,73%15%,74%65%,75%30%,76%75%,77%10%,78%60%,79%25%,80%80%,81%15%,82%65%,83%30%,84%75%,85%10%,86%60%,87%25%,88%80%,89%20%,90%65%,91%30%,92%75%,93%15%,94%60%,95%25%,96%80%,97%20%,98%65%,99%30%,100%80%,100%100%);
+    }
+    /* 撕纸底边 */
+    .poetry-strip::after {
+      content: '';
+      position: absolute; bottom: -8px; left: -2px; right: -2px;
+      height: 10px;
+      background: var(--paper, #F0EAD2);
+      clip-path: polygon(0%0%,100%0%,100%40%,99%70%,98%20%,97%65%,96%15%,95%70%,94%25%,93%75%,92%20%,91%65%,90%10%,89%60%,88%30%,87%75%,86%15%,85%65%,84%25%,83%80%,82%20%,81%65%,80%10%,79%60%,78%30%,77%75%,76%15%,75%65%,74%25%,73%80%,72%20%,71%70%,70%15%,69%65%,68%25%,67%75%,66%20%,65%65%,64%10%,63%60%,62%30%,61%80%,60%20%,59%65%,58%25%,57%75%,56%15%,55%65%,54%25%,53%80%,52%15%,51%65%,50%25%,49%75%,48%15%,47%65%,46%25%,45%80%,44%15%,43%60%,42%30%,41%75%,40%20%,39%65%,38%25%,37%75%,36%10%,35%60%,34%25%,33%75%,32%15%,31%65%,30%25%,29%80%,28%15%,27%65%,26%25%,25%75%,24%10%,23%65%,22%25%,21%75%,20%15%,19%65%,18%25%,17%80%,16%15%,15%65%,14%25%,13%75%,12%10%,11%65%,10%25%,9%75%,8%15%,7%65%,6%25%,5%75%,4%10%,3%65%,2%25%,1%70%,0%30%);
+    }
+    .poetry-strip.done { opacity: 0.55; text-decoration: line-through; }
+
+    /* ====== 🪨 今天就这个了:便利贴 ====== */
+    .rock-stage { padding: 12px 8px 8px; }
+    .sticky-note {
+      position: relative;
+      background-color: var(--note-paper, #F5E87A);
+      background-repeat: repeat; background-size: 55px;
+      padding: 28px 24px 32px;
+      box-shadow: 3px 4px 12px rgba(0,0,0,0.18), 1px 1px 4px rgba(0,0,0,0.1);
+      transform: rotate(-1.2deg);
+      margin: 0 8px;
+    }
+    /* 折角 */
+    .sticky-note::after {
+      content: '';
+      position: absolute; bottom: 0; right: 0;
+      width: 0; height: 0;
+      border-style: solid;
+      border-width: 0 0 24px 24px;
+      border-color: transparent transparent rgba(0,0,0,0.12) transparent;
+    }
+    .sticky-text {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 18px; font-weight: 400;
+      color: #2A2000; line-height: 1.9;
+      letter-spacing: 1px;
+    }
+    .sticky-note.done .sticky-text {
+      text-decoration: line-through; opacity: 0.55;
+    }
+
+    /* ========== 完成确认语 ========== */
+    .done-msg {
+      text-align: center;
+      font-size: 13px; color: var(--text-light);
+      font-family: 'Special Elite', cursive;
+      letter-spacing: 2px;
+      margin: 10px 0 4px;
+      opacity: 0; transition: opacity 0.5s ease;
+      position: relative; z-index: 5;
+    }
+    .done-msg.show { opacity: 1; }
+
+    /* ========== 操作按钮 ========== */
+    .action-area { padding: 0 22px; position: relative; z-index: 5; }
+    .swap-row {
+      display: flex; align-items: center;
+      justify-content: space-between; margin-bottom: 10px;
+    }
+    .swap-btn {
+      background-color: #D8C8A4;
+      background-repeat: repeat; background-size: 50px;
+      border: none; font-family: 'Noto Serif SC', serif;
+      font-size: 13px; letter-spacing: 1px;
+      color: var(--text); padding: 11px 22px; cursor: pointer;
+      transform: rotate(-0.8deg);
+      clip-path: polygon(1% 3%,3% 0%,97% 1%,100% 3%,99% 97%,96% 100%,2% 99%,0% 96%);
+      box-shadow: 1px 2px 6px rgba(0,0,0,0.11);
+      transition: opacity 0.2s;
+    }
+    .swap-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .swap-count { font-size: 11px; color: var(--text-light); font-family: 'Special Elite', cursive; }
+    .done-btn {
+      display: block; width: 100%;
+      background-color: #98B890;
+      background-repeat: repeat; background-size: 50px;
+      border: none; font-family: 'Noto Serif SC', serif;
+      font-size: 14px; letter-spacing: 2px;
+      color: #0E1E0E; padding: 13px;
+      cursor: pointer; transform: rotate(0.5deg);
+      clip-path: polygon(0% 2%,3% 0%,98% 2%,100% 0%,99% 98%,97% 100%,1% 99%,0% 96%);
+      box-shadow: 1px 2px 6px rgba(0,0,0,0.11);
+      transition: opacity 0.2s;
+    }
+    .done-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .done-btn.completed { background-color: #C8C0A8; color: var(--text-light); }
+
+    /* ========== 撤销按钮 ========== */
+    /* ===== 今日一问小纸条 ===== */
+    .versus-strip {
+      display: flex; align-items: center; gap: 8px;
+      position: relative;
+      margin: 10px 0 12px;
+      padding: 10px 16px;
+      background-color: #EDE0C8;
+      background-repeat: repeat; background-size: 55px;
+      box-shadow: 1px 2px 6px rgba(0,0,0,0.12);
+      cursor: pointer;
+      transform: rotate(-1.2deg);
+      transition: opacity 0.2s;
+      z-index: 5;
+    }
+    /* 撕纸顶边(窄版) */
+    .versus-strip::before {
+      content: '';
+      position: absolute; top: -5px; left: -2px; right: -2px; height: 7px;
+      background: #EDE0C8;
+      clip-path: polygon(0%100%,1%40%,2%80%,3%20%,4%70%,5%15%,6%65%,7%25%,8%75%,9%10%,10%60%,11%20%,12%80%,13%30%,14%70%,15%10%,16%65%,17%25%,18%80%,19%20%,20%70%,21%15%,22%60%,23%30%,24%75%,25%10%,26%65%,27%25%,28%80%,29%20%,30%70%,31%15%,32%60%,33%30%,34%75%,35%10%,36%65%,37%25%,38%80%,39%15%,40%70%,41%20%,42%65%,43%30%,44%80%,45%10%,46%60%,47%25%,48%75%,49%15%,50%65%,51%20%,52%75%,53%10%,54%60%,55%25%,56%80%,57%15%,58%65%,59%30%,60%75%,61%10%,62%60%,63%25%,64%80%,65%20%,66%65%,67%30%,68%75%,69%10%,70%60%,71%25%,72%80%,73%15%,74%65%,75%30%,76%75%,77%10%,78%60%,79%25%,80%80%,81%15%,82%65%,83%30%,84%75%,85%10%,86%60%,87%25%,88%80%,89%20%,90%65%,91%30%,92%75%,93%15%,94%60%,95%25%,96%80%,97%20%,98%65%,99%30%,100%80%,100%100%);
+    }
+    .versus-strip.answered {
+      cursor: default;
+      opacity: 0.7;
+    }
+    .versus-strip-label {
+      font-family: 'Special Elite', cursive;
+      font-size: 9px; letter-spacing: 2px;
+      color: var(--text-light); white-space: nowrap;
+    }
+    .versus-strip-q {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 13px; color: var(--text);
+      flex: 1; overflow: hidden;
+      white-space: nowrap; text-overflow: ellipsis;
+    }
+    .versus-strip-arrow {
+      font-size: 11px; color: var(--text-light);
+    }
+
+    .undo-btn {
+      display: block; width: 100%;
+      background: none; border: none;
+      font-family: 'Special Elite', cursive;
+      font-size: 11px; letter-spacing: 2px;
+      color: var(--text-light); cursor: pointer;
+      padding: 8px 0 2px; text-align: center;
+      text-decoration: underline; text-underline-offset: 3px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+    .undo-btn.show { opacity: 1; pointer-events: auto; }
+
+    /* ========== 轻记录输入区 ========== */
+    .note-area {
+      margin-top: 14px;
+      opacity: 0; pointer-events: none;
+      transform: translateY(6px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .note-area.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+    .note-label {
+      font-family: 'Special Elite', cursive;
+      font-size: 10px; letter-spacing: 2px;
+      color: var(--text-light); margin-bottom: 6px;
+    }
+    .note-input-wrap {
+      position: relative;
+    }
+    .note-input {
+      width: 100%;
+      background: rgba(255,252,240,0.7);
+      border: none; border-bottom: 1px solid var(--border);
+      font-family: 'Noto Serif SC', serif;
+      font-size: 14px; font-weight: 300;
+      color: var(--text); padding: 8px 48px 8px 2px;
+      outline: none; resize: none;
+      line-height: 1.7;
+      background-repeat: repeat; background-size: 55px;
+    }
+    .note-input::placeholder { color: #BEB090; }
+    .note-save-btn {
+      position: absolute; right: 0; bottom: 6px;
+      background: none; border: none; cursor: pointer;
+      font-family: 'Special Elite', cursive;
+      font-size: 11px; letter-spacing: 1px;
+      color: var(--text-light); padding: 2px 4px;
+      transition: color 0.2s;
+    }
+    .note-save-btn:hover { color: var(--text); }
+    .note-saved-hint {
+      font-family: 'Special Elite', cursive;
+      font-size: 10px; letter-spacing: 1px;
+      color: var(--green); margin-top: 4px;
+      opacity: 0; transition: opacity 0.3s;
+      height: 14px;
+    }
+    .note-saved-hint.show { opacity: 1; }
+
+    /* ========== 日期详情弹窗 ========== */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(50,38,24,0.45);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .modal-overlay.show { opacity: 1; pointer-events: auto; }
+    .modal {
+      width: 300px;
+      background-color: #F0EAD2;
+      background-repeat: repeat; background-size: 55px;
+      padding: 28px 24px 24px;
+      box-shadow: 4px 6px 20px rgba(0,0,0,0.22);
+      transform: rotate(-1deg);
+      position: relative;
+    }
+    .modal::before {
+      content: '';
+      position: absolute; top: -8px; left: -2px; right: -2px; height: 10px;
+      background: #F0EAD2;
+      clip-path: polygon(0%100%,2%30%,4%80%,6%20%,8%70%,10%15%,12%65%,14%25%,16%75%,18%10%,20%60%,22%20%,24%80%,26%30%,28%70%,30%10%,32%65%,34%25%,36%80%,38%15%,40%70%,42%20%,44%65%,46%30%,48%80%,50%10%,52%65%,54%25%,56%80%,58%15%,60%70%,62%25%,64%80%,66%20%,68%65%,70%15%,72%60%,74%25%,76%75%,78%10%,80%65%,82%25%,84%80%,86%15%,88%65%,90%30%,92%75%,94%15%,96%65%,98%25%,100%70%,100%100%);
+    }
+    .modal-date {
+      font-family: 'Special Elite', cursive;
+      font-size: 11px; letter-spacing: 3px;
+      color: var(--text-light); margin-bottom: 8px;
+    }
+    .modal-mode {
+      font-size: 10px; letter-spacing: 2px;
+      color: var(--text-light); margin-bottom: 14px;
+      font-family: 'Special Elite', cursive;
+    }
+    .modal-task {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 17px; font-weight: 300;
+      color: var(--text); line-height: 1.9;
+      margin-bottom: 18px;
+    }
+    .modal-task.done-text { text-decoration: line-through; opacity: 0.6; }
+    .modal-status {
+      font-family: 'Special Elite', cursive;
+      font-size: 11px; letter-spacing: 2px; color: var(--text-light);
+      margin-bottom: 10px;
+    }
+    .modal-note {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 13px; font-weight: 300;
+      color: var(--text); line-height: 1.8;
+      border-left: 2px solid var(--border);
+      padding-left: 10px; margin-top: 12px;
+      display: none;
+    }
+    .modal-note.has-note { display: block; }
+    .modal-close {
+      position: absolute; top: 12px; right: 14px;
+      background: none; border: none; cursor: pointer;
+      font-size: 15px; color: var(--text-light);
+      font-family: 'Special Elite', cursive;
+    }
+
+    /* ========== 奇怪二选一弹窗 ========== */
+    .versus-overlay {
+      position: fixed; inset: 0; z-index: 210;
+      background: rgba(40,30,18,0.5);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .versus-overlay.show { opacity: 1; pointer-events: auto; }
+    .versus-card {
+      width: 310px;
+      background-color: #FBF6E4;
+      background-repeat: repeat; background-size: 55px;
+      padding: 32px 24px 24px;
+      box-shadow: 5px 7px 24px rgba(0,0,0,0.25);
+      transform: rotate(0.8deg);
+      position: relative;
+    }
+    /* 顶部胶带 */
+    .versus-card::before {
+      content: '';
+      position: absolute; top: -7px; left: 50%; transform: translateX(-50%);
+      width: 64px; height: 16px;
+      background: rgba(212,168,48,0.45);
+      border-radius: 1px;
+    }
+    .versus-eyebrow {
+      font-family: 'Special Elite', cursive;
+      font-size: 10px; letter-spacing: 3px;
+      color: var(--text-light); margin-bottom: 16px;
+      text-align: center;
+    }
+    /* 回溯提示(三个月前选了X) */
+    .versus-callback {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 12px; font-weight: 400;
+      color: #7A6A5A; text-align: center;
+      margin-bottom: 18px; line-height: 1.8;
+      min-height: 20px;
+    }
+    .versus-question {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 18px; font-weight: 300;
+      color: var(--text); text-align: center;
+      margin-bottom: 24px; line-height: 1.7;
+      letter-spacing: 1px;
+    }
+    .versus-options {
+      display: flex; gap: 12px;
+    }
+    .versus-opt {
+      flex: 1;
+      background: #EDE5C8;
+      background-repeat: repeat; background-size: 50px;
+      border: none; cursor: pointer;
+      font-family: 'Noto Serif SC', serif;
+      font-size: 15px; color: var(--text);
+      padding: 14px 8px; text-align: center;
+      line-height: 1.5;
+      clip-path: polygon(2% 2%, 98% 0%, 100% 98%, 0% 100%);
+      box-shadow: 1px 2px 5px rgba(0,0,0,0.10);
+      transition: background 0.15s, transform 0.15s;
+    }
+    .versus-opt:hover { background: #D8CCA8; transform: scale(1.03); }
+    .versus-opt.chosen {
+      background: #8AAEC8;
+      color: #fff;
+      transform: scale(1.05);
+    }
+    .versus-skip {
+      display: block; width: 100%;
+      background: none; border: none; cursor: pointer;
+      font-family: 'Special Elite', cursive;
+      font-size: 10px; letter-spacing: 2px;
+      color: var(--text-light); margin-top: 14px;
+      text-align: center; padding: 4px 0;
+    }
+    /* 已选择后的确认文字 */
+    .versus-done-msg {
+      text-align: center;
+      font-family: 'Noto Serif SC', serif;
+      font-size: 13px; font-weight: 300;
+      color: var(--text-light); margin-top: 14px;
+      opacity: 0; transition: opacity 0.4s;
+      min-height: 20px;
+    }
+    .versus-done-msg.show { opacity: 1; }
+
+    /* ========== 底部导航 ========== */
+    .bottom-nav {
+      position: fixed; bottom: 0;
+      left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 390px;
+      display: flex;
+      border-top: 1px solid var(--border);
+      background-color: #EDE5D0;
+      background-repeat: repeat; background-size: 120px;
+      z-index: 50;
+    }
+    .bottom-nav::before {
+      content: ''; position: absolute; inset: 0;
+      background: rgba(250,246,240,0.75); z-index: 0;
+    }
+    .nav-btn {
+      flex: 1; background: none; border: none;
+      padding: 15px; color: var(--text-light);
+      font-family: 'Noto Serif SC', serif; font-size: 13px;
+      cursor: pointer; letter-spacing: 1px;
+      transition: color 0.2s; position: relative; z-index: 1;
+    }
+    .nav-btn.active { color: var(--text); border-top: 1.5px solid var(--text); margin-top: -1px; }
+
+    /* ========== 日历页 ========== */
+    #calendar-page { padding-bottom: 100px; overflow-y: auto; max-height: 100vh; }
+    .cal-nav {
+      display: flex; align-items: center; gap: 16px; margin-top: 4px;
+    }
+    .cal-nav-btn {
+      background: none; border: 1px solid var(--border);
+      color: var(--text-light); font-size: 16px;
+      width: 32px; height: 32px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s; font-family: 'Special Elite', cursive;
+    }
+    .cal-nav-btn:hover { background: rgba(196,180,144,0.2); color: var(--text); }
+    .cal-nav-btn:disabled { opacity: 0.25; cursor: default; }
+    .cal-legend { display: flex; gap: 14px; padding: 4px 22px 16px; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-light); }
+    .legend-dot { width: 10px; height: 10px; }
+    .legend-dot.blue   { background: rgba(138,174,200,0.7); }
+    .legend-dot.green  { background: rgba(144,184,136,0.7); }
+    .legend-dot.yellow { background: rgba(212,168,48,0.7); }
+    .legend-dot.purple { background: rgba(180,150,210,0.7); }
+
+    /* 每个月块 */
+    .cal-month-block { padding: 0 20px 20px; }
+    .cal-month-title {
+      font-family: 'Special Elite', cursive;
+      font-size: 12px; letter-spacing: 3px;
+      color: var(--text-light); padding: 12px 0 8px;
+      border-top: 1px solid var(--border);
+    }
+    .cal-month-title.current-month { color: var(--text); }
+    .cal-weekdays {
+      display: grid; grid-template-columns: repeat(7,1fr);
+      margin-bottom: 4px;
+    }
+    .cal-weekday { text-align: center; font-size: 10px; color: var(--text-light); font-family: 'Special Elite', cursive; padding: 2px 0; }
+    .cal-days { display: grid; grid-template-columns: repeat(7,1fr); gap: 3px; }
+    .cal-day {
+      aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+      font-size: 12px; color: var(--text-light); position: relative;
+      cursor: default; border-radius: 1px;
+    }
+    .cal-day.today { border: 1px solid var(--text-light); color: var(--text); font-weight: 500; }
+    .cal-day.done-blue   { background: rgba(138,174,200,0.40); color: var(--text); cursor: pointer; }
+    .cal-day.done-green  { background: rgba(144,184,136,0.40); color: var(--text); cursor: pointer; }
+    .cal-day.done-yellow { background: rgba(212,168,48,0.38);  color: var(--text); cursor: pointer; }
+    .cal-day.has-record  { cursor: pointer; }
+    /* 二选一小点标记 */
+    .cal-day .vs-dot {
+      position: absolute; bottom: 3px; right: 3px;
+      width: 4px; height: 4px; border-radius: 50%;
+      background: rgba(160,120,200,0.75);
+    }
+    .cal-day.past-undone { color: #C8B898; }
+    .cal-day.future { color: #DDD0B8; }
+
+    /* 背景装饰条 */
+    .bg-deco {
+      position: absolute; z-index: 0; pointer-events: none;
+      background-repeat: repeat; background-size: 80px;
+    }
+
+    /* fade动画 */
+    .fade-out { opacity: 0; transition: opacity 0.25s ease; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 背景装饰条(纸张质感色条) -->
+  <div class="bg-deco" id="deco1" style="top:95px;right:-26px;width:58px;height:340px;transform:rotate(8deg);background-color:rgba(155,195,168,0.28);"></div>
+  <div class="bg-deco" id="deco2" style="top:150px;left:-30px;width:52px;height:240px;transform:rotate(-7deg);background-color:rgba(208,182,140,0.30);"></div>
+  <div class="bg-deco" id="deco3" style="top:500px;right:16px;width:24px;height:100px;transform:rotate(13deg);background-color:rgba(185,165,210,0.26);"></div>
+  <div class="bg-deco" id="deco4" style="top:560px;left:22px;width:20px;height:75px;transform:rotate(-10deg);background-color:rgba(212,196,135,0.28);"></div>
+
+  <!-- ===== 欢迎页 ===== -->
+  <div id="welcome-page" class="page">
+    <div class="welcome-day" id="welcome-day">DAY 1</div>
+    <h1 class="welcome-title">这是第1天。<br/>以后的你会回来看它的。</h1>
+    <p class="welcome-sub">每天一件随机小事<br/>帮你感知到今天是不一样的</p>
+    <button class="welcome-btn" onclick="enterApp()">开始</button>
+  </div>
+
+  <!-- ===== 主页 ===== -->
+  <div id="main-page" class="page hidden">
+    <div class="page-header">
+      <div class="date-label" id="date-label">MONDAY</div>
+      <div class="date-main" id="date-main">4月27日</div>
+    </div>
+
+    <!-- 模式 Tab -->
+    <div class="mode-tabs">
+      <button class="mode-tab tab-luanma" id="tab-luanma" onclick="switchMode('luanma')">
+        <span class="tab-icon">🎲</span>乱码时刻
+      </button>
+      <button class="mode-tab tab-poetry" id="tab-poetry" onclick="switchMode('poetry')">
+        <span class="tab-icon">🌿</span>诗意栖居
+      </button>
+      <button class="mode-tab tab-rock" id="tab-rock" onclick="switchMode('rock')">
+        <span class="tab-icon">🪨</span>今天就这个了
+      </button>
+    </div>
+
+    <!-- 任务区域(三种模式的容器) -->
+    <div class="task-area" id="task-area">
+      <!-- 乱码时刻 -->
+      <div id="luanma-stage" class="luanma-stage"></div>
+      <!-- 诗意栖居 -->
+      <div id="poetry-stage" class="poetry-stage" style="display:none"></div>
+      <!-- 今天就这个了 -->
+      <div id="rock-stage" class="rock-stage" style="display:none"></div>
+    </div>
+
+    <!-- 完成确认语 -->
+    <div class="done-msg" id="done-msg">好。</div>
+
+    <!-- 操作区 -->
+    <div class="action-area">
+      <div class="swap-row">
+        <button class="swap-btn" id="swap-btn" onclick="swapTask()">换一个</button>
+        <span class="swap-count" id="swap-count">还可以换 3 次</span>
+      </div>
+
+      <!-- 今日一问小纸条 -->
+      <div class="versus-strip" id="versus-strip" onclick="onVersusStripClick()">
+        <span class="versus-strip-label">TODAY'S Q</span>
+        <span class="versus-strip-q" id="versus-strip-q"></span>
+        <span class="versus-strip-arrow" id="versus-strip-arrow">→</span>
+      </div>
+
+      <button class="done-btn" id="done-btn" onclick="markDone()">完成了 ✓</button>
+      <button class="undo-btn" id="undo-btn" onclick="undoDone()">手滑了,撤销</button>
+
+      <!-- 轻记录 -->
+      <div class="note-area" id="note-area">
+        <div class="note-label">TODAY ·</div>
+        <div class="note-input-wrap">
+          <textarea class="note-input" id="note-input" rows="2"
+            placeholder="今天...... 随便说,与不说"
+            oninput="onNoteInput()" onblur="saveNote()"></textarea>
+          <button class="note-save-btn" onclick="saveNote(true)">存下</button>
+        </div>
+        <div class="note-saved-hint" id="note-saved-hint">已记下</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 日历页 ===== -->
+  <div id="calendar-page" class="page hidden">
+    <div class="page-header">
+      <div class="date-label" id="cal-label">APRIL 2026</div>
+      <!-- 月份切换导航 -->
+      <div class="cal-nav">
+        <button class="cal-nav-btn" onclick="prevMonth()">&#8592;</button>
+        <div class="date-main" id="cal-month">四月</div>
+        <button class="cal-nav-btn" onclick="nextMonth()">&#8594;</button>
+      </div>
+    </div>
+    <!-- 图例 -->
+    <div class="cal-legend">
+      <div class="legend-item"><div class="legend-dot blue"></div>乱码时刻</div>
+      <div class="legend-item"><div class="legend-dot green"></div>诗意栖居</div>
+      <div class="legend-item"><div class="legend-dot yellow"></div>今天就这个了</div>
+      <div class="legend-item"><div class="legend-dot purple"></div>今日一问</div>
+    </div>
+    <!-- 单月日历 -->
+    <div id="cal-year"></div>
+  </div>
+
+  <!-- ===== 日期详情弹窗 ===== -->
+  <div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+    <div class="modal" id="modal">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div class="modal-date" id="modal-date"></div>
+      <div class="modal-mode" id="modal-mode"></div>
+      <div class="modal-task" id="modal-task"></div>
+      <div class="modal-status" id="modal-status"></div>
+      <div class="modal-note" id="modal-note"></div>
+    </div>
+  </div>
+
+  <!-- ===== 奇怪二选一弹窗 ===== -->
+  <div class="versus-overlay" id="versus-overlay">
+    <div class="versus-card" id="versus-card">
+      <div class="versus-eyebrow">TODAY'S QUESTION</div>
+      <div class="versus-callback" id="versus-callback"></div>
+      <div class="versus-question" id="versus-question"></div>
+      <div class="versus-options">
+        <button class="versus-opt" id="versus-opt-a" onclick="chooseVersus('a')"></button>
+        <button class="versus-opt" id="versus-opt-b" onclick="chooseVersus('b')"></button>
+      </div>
+      <button class="versus-skip" onclick="skipVersus()">这题太难了,跳过</button>
+      <div class="versus-done-msg" id="versus-done-msg"></div>
+    </div>
+  </div>
+
+  <!-- 底部导航 -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-today" onclick="showPage('main')">今天</button>
+    <button class="nav-btn" id="nav-cal" onclick="showPage('calendar')">日历</button>
+  </nav>
+</div>
+
+<script src="textures.js"></script>
+<script src="luanma.js"></script>
+<script src="tasks.js"></script>
+<script src="poems.js"></script>
+<script src="versus.js"></script>
+<script src="done-msgs.js"></script>
+<script>
+// ============================================================
+// 纹理注入
+// ============================================================
+window.addEventListener('DOMContentLoaded', () => {
+  if (typeof TEX_FIBERS !== 'undefined') {
+    document.body.style.backgroundImage = `url('${TEX_FIBERS}')`;
+    document.querySelectorAll('.mode-tab').forEach(el => {
+      el.style.backgroundImage = `url('${TEX_CREAM}')`;
+    });
+    document.querySelectorAll('.bottom-nav').forEach(el => {
+      el.style.backgroundImage = `url('${TEX_FIBERS}')`;
+    });
+    document.querySelectorAll('.bg-deco').forEach(el => {
+      el.style.backgroundImage = `url('${TEX_NATURAL}')`;
+    });
+  }
+});
+
+// ============================================================
+// 数据库(内容已迁移到外部文件)
+// luanma.js  → LUANMA_DB(乱码时刻词库)
+// tasks.js   → ROCK_DB(今天就这个了)
+// poems.js   → POEMS + POEMS_CN(诗意栖居)
+// ============================================================
+
+// 诗意栖居:合并中西方诗句
+const POETRY_DB = [...(typeof POEMS !== 'undefined' ? POEMS : []), ...(typeof POEMS_CN !== 'undefined' ? POEMS_CN : [])];
+
+// DONE_MSGS 已迁移到 done-msgs.js
+// ============================================================
+// 奇怪二选一题库
+// ============================================================
+// VERSUS_DB、VERSUS_LOOKBACK_DAYS、VERSUS_CALLBACK_TPLS 已迁移到 versus.js
+
+let versusQueue  = null; // 今日题目
+let versusChosen = null; // 'a' | 'b' | 'skip' | null
+
+// localStorage key: dart_vs_YYYY-MM-DD  value: {qIdx, choice}
+function vsKey(dateStr) { return `dart_vs_${dateStr}`; }
+
+function getTodayVsKey() { return vsKey(todayKey()); }
+
+// 选一道题(按日期确定性随机,保证同一天同一题)
+function pickTodayVersus() {
+  const seed = todayKey().replace(/-/g,'');
+  const idx  = parseInt(seed, 10) % VERSUS_DB.length;
+  return { idx, ...VERSUS_DB[idx] };
+}
+
+// 找最近一次回答过同一题的历史记录
+function findCallback(qIdx) {
+  const todayCat = VERSUS_DB[qIdx] ? VERSUS_DB[qIdx].cat : null;
+  const today = new Date();
+  // 先精确匹配同一题,再回落到同 category 的任意一题
+  for (const days of VERSUS_LOOKBACK_DAYS) {
+    const d = new Date(today); d.setDate(d.getDate() - days);
+    const key = vsKey(d.toISOString().slice(0,10));
+    const rec = JSON.parse(localStorage.getItem(key) || 'null');
+    if (!rec || !rec.choice || rec.choice === 'skip') continue;
+    const recQ = VERSUS_DB[rec.qIdx];
+    if (!recQ) continue;
+    // 同题优先
+    const isSameQ   = rec.qIdx === qIdx;
+    // 同 category 回落
+    const isSameCat = todayCat && recQ.cat === todayCat;
+    if (isSameQ || isSameCat) {
+      const choiceLabel = rec.choice === 'a' ? recQ.a : recQ.b;
+      const qLabel = recQ.q.replace('?', ''); // 去掉句末问号更自然
+      const tpl = VERSUS_CALLBACK_TPLS[Math.floor(Math.random() * VERSUS_CALLBACK_TPLS.length)];
+      return tpl
+        .replace('{n}', days)
+        .replace('{q}', qLabel)
+        .replace('{choice}', choiceLabel);
+    }
+  }
+  return '';
+}
+
+function showVersus() {
+  const v = pickTodayVersus();
+  versusQueue = v;
+
+  // 读今天是否已经回答/跳过
+  const saved = JSON.parse(localStorage.getItem(getTodayVsKey()) || 'null');
+  versusChosen = saved ? saved.choice : null;
+
+  document.getElementById('versus-question').textContent = v.q;
+  document.getElementById('versus-opt-a').textContent    = v.a;
+  document.getElementById('versus-opt-b').textContent    = v.b;
+
+  // 回溯
+  const cb = findCallback(v.idx);
+  document.getElementById('versus-callback').textContent = cb;
+
+  // 恢复已选状态
+  const optA = document.getElementById('versus-opt-a');
+  const optB = document.getElementById('versus-opt-b');
+  const doneMsg = document.getElementById('versus-done-msg');
+  optA.classList.toggle('chosen', versusChosen === 'a');
+  optB.classList.toggle('chosen', versusChosen === 'b');
+
+  if (versusChosen && versusChosen !== 'skip') {
+    const label = versusChosen === 'a' ? v.a : v.b;
+    doneMsg.textContent = `选了「${label}」,记住了`;
+    doneMsg.classList.add('show');
+  } else {
+    doneMsg.classList.remove('show');
+  }
+
+  // 注入纹理
+  const card = document.getElementById('versus-card');
+  if (typeof TEX_CREAM !== 'undefined') card.style.backgroundImage = `url('${TEX_CREAM}')`;
+  document.querySelectorAll('.versus-opt').forEach(el => {
+    if (typeof TEX_CREAM !== 'undefined') el.style.backgroundImage = `url('${TEX_CREAM}')`;
+  });
+
+  // 今天已回答或跳过就不显示弹窗(防残影)
+  if (versusChosen) return;
+
+  document.getElementById('versus-overlay').classList.add('show');
+}
+
+function chooseVersus(side) {
+  if (!versusQueue) return;
+  versusChosen = side;
+  localStorage.setItem(getTodayVsKey(), JSON.stringify({ qIdx: versusQueue.idx, choice: side }));
+
+  document.getElementById('versus-opt-a').classList.toggle('chosen', side === 'a');
+  document.getElementById('versus-opt-b').classList.toggle('chosen', side === 'b');
+
+  const label = side === 'a' ? versusQueue.a : versusQueue.b;
+  const doneMsg = document.getElementById('versus-done-msg');
+  doneMsg.textContent = `选了「${label}」,记住了`;
+  doneMsg.classList.add('show');
+
+  // 1.5秒后自动关掉,同时更新小纸条
+  setTimeout(() => {
+    document.getElementById('versus-overlay').classList.remove('show');
+    renderVersusStrip();
+  }, 1500);
+}
+
+function skipVersus() {
+  if (versusQueue) {
+    localStorage.setItem(getTodayVsKey(), JSON.stringify({ qIdx: versusQueue.idx, choice: 'skip' }));
+  }
+  document.getElementById('versus-overlay').classList.remove('show');
+  renderVersusStrip();
+}
+
+const MODE_COLOR = { luanma:'blue', poetry:'green', rock:'yellow' };
+const MONTHS_EN  = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const MONTHS_CN  = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+const WEEKDAYS   = ['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];
+const MAX_SWAPS  = 3;
+
+// ============================================================
+// 工具
+// ============================================================
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function genLuanma() {
+  const t = pick(LUANMA_DB.time);
+  const a1 = pick(LUANMA_DB.adj1);
+  const a2 = pick(LUANMA_DB.adj2);
+  const noun = pick(LUANMA_DB.noun);
+  if (Math.random() < 0.5) {
+    const v = pick(LUANMA_DB.verbNormal);
+    return [t, a1, v + a2 + noun];          // 普通动词:3个词组
+  } else {
+    const frame = pick(LUANMA_DB.verbFrame);
+    const sentence = frame.replace('{adj2}', a2).replace('{noun}', noun);
+    return [t, a1, sentence];               // 框架动词:3个词组
+  }
+}
+
+function genTask(mode) {
+  if (mode === 'luanma') return genLuanma(); // 返回数组
+  if (mode === 'poetry') return pick(POETRY_DB);
+  if (mode === 'rock')   return pick(ROCK_DB);
+}
+
+// ============================================================
+// localStorage
+// ============================================================
+function loadToday() {
+  const raw = localStorage.getItem('dart_' + todayKey());
+  return raw ? JSON.parse(raw) : null;
+}
+function saveToday(data) {
+  localStorage.setItem('dart_' + todayKey(), JSON.stringify(data));
+}
+function loadAllHistory() {
+  const result = {};
+  // 仅读取日期格式的 key(dart_YYYY-MM-DD),排除 dart_opened / dart_first_open 等元数据
+  const DATE_RE = /^dart_\d{4}-\d{2}-\d{2}$/;
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && DATE_RE.test(k)) {
+      try {
+        result[k.replace('dart_', '')] = JSON.parse(localStorage.getItem(k));
+      } catch(e) { /* 跳过损坡数据 */ }
+    }
+  }
+  return result;
+}
+
+// ============================================================
+// 状态
+// ============================================================
+let currentMode = 'luanma';
+let todayData   = null;
+
+// ============================================================
+// 初始化
+// ============================================================
+window.onload = function() {
+  updateDateDisplay();
+  const opened = localStorage.getItem('dart_opened');
+  if (!opened) {
+    // 第一次打开,记录首次日期
+    localStorage.setItem('dart_first_open', todayKey());
+    showPage('welcome');
+  } else {
+    enterApp();
+  }
+};
+
+function updateDateDisplay() {
+  const d = new Date();
+  document.getElementById('date-label').textContent = WEEKDAYS[d.getDay()];
+  document.getElementById('date-main').textContent  = `${d.getMonth()+1}月${d.getDate()}日`;
+  document.getElementById('cal-label').textContent  = `${MONTHS_EN[d.getMonth()]} ${d.getFullYear()}`;
+  document.getElementById('cal-month').textContent  = MONTHS_CN[d.getMonth()];
+}
+
+function enterApp() {
+  localStorage.setItem('dart_opened', '1');
+  // 确保首次日期有记录(兼容旧数据)
+  if (!localStorage.getItem('dart_first_open')) {
+    localStorage.setItem('dart_first_open', todayKey());
+  }
+  // 计算使用天数,更新欢迎页
+  const firstOpen = localStorage.getItem('dart_first_open');
+  if (firstOpen) {
+    const diff = Math.floor((new Date(todayKey()) - new Date(firstOpen)) / 86400000) + 1;
+    const welcomeDay = document.getElementById('welcome-day');
+    if (welcomeDay) welcomeDay.textContent = `DAY ${diff}`;
+    const welcomeTitle = document.querySelector('.welcome-title');
+    if (welcomeTitle) welcomeTitle.innerHTML = `这是第${diff}天。<br/>以后的你会回来看它的。`;
+  }
+  todayData = loadToday();
+  if (!todayData) {
+    currentMode = 'luanma';
+    const task = genTask(currentMode);
+    todayData = { mode: currentMode, task, done: false, swaps: 0 };
+    saveToday(todayData);
+  } else {
+    currentMode = todayData.mode;
+  }
+  renderMain();
+  showPage('main');
+
+  // 每天自动弹出二选一(1秒延迟,让页面先渲染好)
+  // 今天已经回答过或跳过就不再弹
+  const _todayVsRecord = JSON.parse(localStorage.getItem(getTodayVsKey()) || 'null');
+  if (!_todayVsRecord) {
+    setTimeout(showVersus, 1000);
+  }
+}
+
+// ============================================================
+// 渲染主页
+// ============================================================
+// 渲染今日一问小纸条
+function renderVersusStrip() {
+  const v       = pickTodayVersus();
+  const vsRec   = JSON.parse(localStorage.getItem(getTodayVsKey()) || 'null');
+  const strip   = document.getElementById('versus-strip');
+  const qEl     = document.getElementById('versus-strip-q');
+  const arrowEl = document.getElementById('versus-strip-arrow');
+
+  if (typeof TEX_CREAM !== 'undefined') {
+    strip.style.backgroundImage = `url('${TEX_CREAM}')`;
+    strip.style.setProperty('--paper', '#EDE0C8');
+  }
+
+  if (vsRec && vsRec.choice && vsRec.choice !== 'skip') {
+    // 已回答:显示选了什么
+    const choiceLabel = vsRec.choice === 'a' ? v.a : v.b;
+    qEl.textContent   = `✓ 你选了「${choiceLabel}」`;
+    arrowEl.textContent = '';
+    strip.classList.add('answered');
+  } else if (vsRec && vsRec.choice === 'skip') {
+    // 跳过:显示题目但标记已跳过
+    qEl.textContent   = v.q;
+    arrowEl.textContent = '· 跳过了';
+    strip.classList.add('answered');
+  } else {
+    // 未回答:显示题目 + 箭头
+    qEl.textContent   = v.q;
+    arrowEl.textContent = '→';
+    strip.classList.remove('answered');
+  }
+}
+
+function onVersusStripClick() {
+  const vsRec = JSON.parse(localStorage.getItem(getTodayVsKey()) || 'null');
+  // 已回答或跳过就不弹
+  if (vsRec && vsRec.choice) return;
+  showVersus();
+}
+
+function renderMain() {
+  // Tab 激活
+  ['luanma','poetry','rock'].forEach(m => {
+    const tab = document.getElementById('tab-' + m);
+    if (m === currentMode) tab.classList.add('active');
+    else tab.classList.remove('active');
+  });
+
+  // 隐藏所有任务区,显示当前模式
+  document.getElementById('luanma-stage').style.display = 'none';
+  document.getElementById('poetry-stage').style.display = 'none';
+  document.getElementById('rock-stage').style.display   = 'none';
+
+  if (currentMode === 'luanma')  renderLuanma();
+  if (currentMode === 'poetry')  renderPoetry();
+  if (currentMode === 'rock')    renderRock();
+
+  // 完成状态
+  const doneMsg = document.getElementById('done-msg');
+  if (todayData.done) {
+    doneMsg.textContent = todayData.doneMsg || '好。';
+    doneMsg.classList.add('show');
+  } else {
+    doneMsg.classList.remove('show');
+  }
+
+  // 换一个按钮
+  const remain = MAX_SWAPS - (todayData.swaps || 0);
+  const swapBtn = document.getElementById('swap-btn');
+  swapBtn.disabled = todayData.done || remain <= 0;
+  document.getElementById('swap-count').textContent =
+    todayData.done ? '已完成' : `还可以换 ${remain} 次`;
+
+  // 完成按钮
+  const doneBtn = document.getElementById('done-btn');
+  doneBtn.disabled = todayData.done;
+  doneBtn.textContent = todayData.done ? '✓ 完成了' : '完成了 ✓';
+  doneBtn.className = `done-btn${todayData.done ? ' completed' : ''}`;
+  if (typeof TEX_CREAM !== 'undefined') {
+    doneBtn.style.backgroundImage = `url('${TEX_CREAM}')`;
+    swapBtn.style.backgroundImage = `url('${TEX_CREAM}')`;
+  }
+
+  // 撤销按钮:只在已完成时显示
+  const undoBtn = document.getElementById('undo-btn');
+  if (todayData.done) undoBtn.classList.add('show');
+  else undoBtn.classList.remove('show');
+
+  // 轻记录区:完成后展开
+  const noteArea  = document.getElementById('note-area');
+  const noteInput = document.getElementById('note-input');
+  if (todayData.done) {
+    noteArea.classList.add('show');
+    // 注入纹理
+    if (typeof TEX_CREAM !== 'undefined') {
+      noteInput.style.backgroundImage = `url('${TEX_CREAM}')`;
+    }
+    // 恢复已有备注
+    noteInput.value = todayData.note || '';
+  } else {
+    noteArea.classList.remove('show');
+  }
+
+  // 今日一问小纸条
+  renderVersusStrip();
+}
+
+// ── 🎲 乱码时刻渲染 ──
+function renderLuanma() {
+  const stage = document.getElementById('luanma-stage');
+  stage.style.display = 'flex';
+  stage.innerHTML = '';
+
+  const chips = Array.isArray(todayData.task) ? todayData.task : [todayData.task];
+  const CHIP_COLORS = 10;
+  const usedColors = new Set();
+  chips.forEach((word, i) => {
+    let idx;
+    do { idx = Math.floor(Math.random() * CHIP_COLORS); } while (usedColors.has(idx) && usedColors.size < CHIP_COLORS);
+    usedColors.add(idx);
+    const wrap = document.createElement('div');
+    wrap.className = `tape-wrap tape-wrap-${idx % 5}`;
+
+    const tape = document.createElement('div');
+    tape.className = `tape tape-pos-${idx % 5}`;
+
+    const chip = document.createElement('div');
+    chip.className = `word-chip chip-color-${idx}${todayData.done ? ' done' : ''}`;
+    chip.textContent = word;
+    if (typeof TEX_CREAM !== 'undefined') {
+      chip.style.backgroundImage = `url('${TEX_CREAM}')`;
+    }
+
+    wrap.appendChild(tape);
+    wrap.appendChild(chip);
+    stage.appendChild(wrap);
+  });
+}
+
+// ── 🌿 诗意栖居渲染 ──
+function renderPoetry() {
+  const stage = document.getElementById('poetry-stage');
+  stage.style.display = 'flex';
+  stage.innerHTML = '';
+
+  const text = typeof todayData.task === 'string' ? todayData.task : todayData.task.join('');
+  // 按标点分行(扩展支持中英文各类标点)
+  const rawLines = text.split(/[,。,.!?!?::...\n]+/).filter(l => l.trim());
+  // 超过16字的行再按字数截断,避免单条太长
+  const lines = [];
+  rawLines.forEach(line => {
+    line = line.trim();
+    if (!line) return;
+    if (line.length <= 16) {
+      lines.push(line);
+    } else {
+      // 每14字一组切
+      for (let i = 0; i < line.length; i += 14) {
+        const chunk = line.slice(i, i + 14).trim();
+        if (chunk) lines.push(chunk);
+      }
+    }
+  });
+  if (lines.length === 0) lines.push(text);
+
+  // 随机纸色调色板(偏浅纸色)
+  const poetryPapers = ['#F0EAD2', '#F5F0E0', '#FAF5EB', '#F2EBDD', '#F8F2E4', '#EFE8D4', '#F6F0E6', '#F4EDDA'];
+  lines.forEach(line => {
+    if (!line.trim()) return;
+    const paper = poetryPapers[Math.floor(Math.random() * poetryPapers.length)];
+    const strip = document.createElement('div');
+    strip.className = `poetry-strip${todayData.done ? ' done' : ''}`;
+    strip.style.setProperty('--paper', paper);
+    strip.textContent = line.trim();
+    if (typeof TEX_CREAM !== 'undefined') {
+      strip.style.backgroundImage = `url('${TEX_CREAM}')`;
+    }
+    stage.appendChild(strip);
+  });
+}
+
+// ── 🪨 今天就这个了渲染 ──
+function renderRock() {
+  const stage = document.getElementById('rock-stage');
+  stage.style.display = 'block';
+  stage.innerHTML = '';
+
+  // 随机便签色调色板
+  const noteColors = ['#F5E87A', '#FCE8A8', '#FFF0B8', '#F8E8A0', '#FAF0C0'];
+  const notePaper = noteColors[Math.floor(Math.random() * noteColors.length)];
+  const note = document.createElement('div');
+  note.className = `sticky-note${todayData.done ? ' done' : ''}`;
+  note.style.setProperty('--note-paper', notePaper);
+  if (typeof TEX_CREAM !== 'undefined') {
+    note.style.backgroundImage = `url('${TEX_CREAM}')`;
+  }
+
+  const text = document.createElement('div');
+  text.className = 'sticky-text';
+  text.textContent = typeof todayData.task === 'string' ? todayData.task : todayData.task.join('');
+
+  note.appendChild(text);
+  stage.appendChild(note);
+}
+
+// ============================================================
+// 切换模式
+// ============================================================
+function switchMode(mode) {
+  if (todayData.done || mode === currentMode) return;
+
+  // 保存当前模式的任务和换次数
+  if (!todayData.modeStates) todayData.modeStates = {};
+  todayData.modeStates[currentMode] = { task: todayData.task, swaps: todayData.swaps || 0 };
+
+  currentMode = mode;
+
+  // 如果这个模式之前用过,恢复它的状态;否则生成新任务
+  const prev = todayData.modeStates[mode];
+  if (prev) {
+    todayData.task  = prev.task;
+    todayData.swaps = prev.swaps;
+  } else {
+    todayData.task  = genTask(mode);
+    todayData.swaps = 0;
+  }
+  todayData.mode = mode;
+  saveToday(todayData);
+
+  const area = document.getElementById('task-area');
+  area.classList.add('fade-out');
+  setTimeout(() => {
+    renderMain();
+    area.classList.remove('fade-out');
+  }, 250);
+}
+
+// ============================================================
+// 换一个
+// ============================================================
+function swapTask() {
+  if (todayData.done || (MAX_SWAPS - (todayData.swaps||0)) <= 0) return;
+  const area = document.getElementById('task-area');
+  area.classList.add('fade-out');
+  setTimeout(() => {
+    todayData.task  = genTask(currentMode);
+    todayData.swaps = (todayData.swaps || 0) + 1;
+    saveToday(todayData);
+    renderMain();
+    area.classList.remove('fade-out');
+  }, 250);
+}
+
+// ============================================================
+// 完成 & 撤销
+// ============================================================
+function markDone() {
+  if (todayData.done) return;
+  todayData.done    = true;
+  todayData.doneMsg = pick(DONE_MSGS);
+  saveToday(todayData);
+  renderMain();
+  // 显示撤销按钮
+  const undoBtn = document.getElementById('undo-btn');
+  undoBtn.classList.add('show');
+}
+
+function undoDone() {
+  if (!todayData.done) return;
+  todayData.done    = false;
+  todayData.doneMsg = '';
+  saveToday(todayData);
+  renderMain();
+  document.getElementById('undo-btn').classList.remove('show');
+  document.getElementById('note-area').classList.remove('show');
+}
+
+// ============================================================
+// 轻记录
+// ============================================================
+let noteSaveTimer = null;
+
+function onNoteInput() {
+  // 输入中隐藏"已记下"提示
+  document.getElementById('note-saved-hint').classList.remove('show');
+  // 防抖自动保存:停止输入1.2秒后保存
+  clearTimeout(noteSaveTimer);
+  noteSaveTimer = setTimeout(saveNote, 1200);
+}
+
+function saveNote(forceHint = false) {
+  clearTimeout(noteSaveTimer);
+  const text = document.getElementById('note-input').value.trim();
+  const changed = text !== (todayData.note || '');
+  if (changed) {
+    todayData.note = text;
+    saveToday(todayData);
+  }
+  // 主动点「存下」按鈕时强制显示 hint，或者内容有变化时显示
+  if (forceHint || changed) {
+    const hint = document.getElementById('note-saved-hint');
+    hint.classList.add('show');
+    setTimeout(() => hint.classList.remove('show'), 1800);
+  }
+}
+
+// ============================================================
+// 页面切换
+// ============================================================
+function showPage(which) {
+  document.getElementById('welcome-page').classList.add('hidden');
+  document.getElementById('main-page').classList.add('hidden');
+  document.getElementById('calendar-page').classList.add('hidden');
+
+  document.getElementById('nav-today').className = 'nav-btn' + (which==='main' ? ' active' : '');
+  document.getElementById('nav-cal').className   = 'nav-btn' + (which==='calendar' ? ' active' : '');
+
+  const nav = document.querySelector('.bottom-nav');
+  if (which === 'welcome') {
+    document.getElementById('welcome-page').classList.remove('hidden');
+    nav.style.display = 'none';
+  } else if (which === 'main') {
+    document.getElementById('main-page').classList.remove('hidden');
+    nav.style.display = 'flex';
+  } else if (which === 'calendar') {
+    document.getElementById('calendar-page').classList.remove('hidden');
+    nav.style.display = 'flex';
+    // 重置到当月
+    const now = new Date();
+    calYear  = now.getFullYear();
+    calMonth = now.getMonth();
+    renderCalendar();
+  }
+}
+
+// ============================================================
+// 日历状态:当前显示的年/月
+// ============================================================
+const WEEKDAYS_SHORT = ['日','一','二','三','四','五','六'];
+let calYear  = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+
+function prevMonth() {
+  if (calMonth === 0) { calMonth = 11; calYear--; }
+  else calMonth--;
+  renderCalendar();
+}
+
+function nextMonth() {
+  if (calMonth === 11) { calMonth = 0; calYear++; }
+  else calMonth++;
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const today     = new Date();
+  const thisYear  = today.getFullYear();
+  const thisMonth = today.getMonth();
+  const todayD    = today.getDate();
+  const history   = loadAllHistory();
+
+  // 更新头部文字
+  document.getElementById('cal-label').textContent = String(calYear);
+  document.getElementById('cal-month').textContent = MONTHS_CN[calMonth];
+
+  // 禁用箭头:不能超过当月(未来没有记录)
+  const btns = document.querySelectorAll('.cal-nav-btn');
+  // 右箭头:超过当月就禁用
+  btns[1].disabled = (calYear > thisYear) || (calYear === thisYear && calMonth >= thisMonth);
+
+  const container = document.getElementById('cal-year');
+  container.innerHTML = '';
+
+  // 星期行
+  const weekRow = document.createElement('div');
+  weekRow.className = 'cal-weekdays';
+  WEEKDAYS_SHORT.forEach(w => {
+    const wd = document.createElement('div');
+    wd.className = 'cal-weekday'; wd.textContent = w;
+    weekRow.appendChild(wd);
+  });
+  container.appendChild(weekRow);
+
+  // 日期格子
+  const daysGrid = document.createElement('div');
+  daysGrid.className = 'cal-days';
+
+  const firstDay    = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+
+  for (let i = 0; i < firstDay; i++) {
+    daysGrid.appendChild(Object.assign(document.createElement('div'), {className:'cal-day empty'}));
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-day';
+    cell.textContent = d;
+
+    const key = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const rec = history[key];
+
+    const isToday  = (calYear === thisYear && calMonth === thisMonth && d === todayD);
+    const isPast   = (calYear < thisYear)
+                  || (calYear === thisYear && calMonth < thisMonth)
+                  || (calYear === thisYear && calMonth === thisMonth && d < todayD);
+    const isFuture = !isToday && !isPast;
+
+    if (isToday)  cell.classList.add('today');
+    if (isFuture) cell.classList.add('future');
+
+    if (rec && rec.done) {
+      cell.classList.add('done-' + MODE_COLOR[rec.mode], 'has-record');
+      cell.addEventListener('click', () => openModal(key, rec));
+    } else if (isPast && rec) {
+      cell.classList.add('past-undone', 'has-record');
+      cell.addEventListener('click', () => openModal(key, rec));
+    }
+
+    // 二选一小紫点:当天回答过(非跳过)就显示
+    const vsRec = JSON.parse(localStorage.getItem(vsKey(key)) || 'null');
+    if (vsRec && vsRec.choice && vsRec.choice !== 'skip') {
+      const dot = document.createElement('span');
+      dot.className = 'vs-dot';
+      cell.style.position = 'relative';
+      cell.appendChild(dot);
+    }
+
+    daysGrid.appendChild(cell);
+  }
+
+  container.appendChild(daysGrid);
+}
+
+// ============================================================
+// 日期详情弹窗
+// ============================================================
+const MODE_LABEL_MAP = { luanma:'🎲 乱码时刻', poetry:'🌿 诗意栖居', rock:'🪨 今天就这个了' };
+
+function openModal(dateKey, rec) {
+  // 格式化日期显示
+  const [y, m, d] = dateKey.split('-');
+  document.getElementById('modal-date').textContent =
+    `${y}  /  ${m}  /  ${d}`;
+  document.getElementById('modal-mode').textContent =
+    MODE_LABEL_MAP[rec.mode] || rec.mode;
+
+  // 任务内容
+  const taskEl = document.getElementById('modal-task');
+  const taskText = Array.isArray(rec.task) ? rec.task.join('  ') : rec.task;
+  taskEl.textContent = taskText;
+  taskEl.className = 'modal-task' + (rec.done ? ' done-text' : '');
+
+  // 完成状态
+  document.getElementById('modal-status').textContent =
+    rec.done ? (rec.doneMsg || '完成了') : '- 那天没有完成';
+
+  // 备注
+  const noteEl = document.getElementById('modal-note');
+  if (rec.note && rec.note.trim()) {
+    noteEl.textContent = rec.note;
+    noteEl.classList.add('has-note');
+  } else {
+    noteEl.textContent = '';
+    noteEl.classList.remove('has-note');
+  }
+
+  // 注入纹理
+  const modal = document.getElementById('modal');
+  if (typeof TEX_CREAM !== 'undefined') {
+    modal.style.backgroundImage = `url('${TEX_CREAM}')`;
+  }
+
+  document.getElementById('modal-overlay').classList.add('show');
+}
+
+function closeModal(e) {
+  // 点遮罩关闭,点 modal 内部不关闭
+  if (e && e.target !== document.getElementById('modal-overlay')) return;
+  document.getElementById('modal-overlay').classList.remove('show');
+}
+</script>
+</body>
+</html>
